@@ -1,5 +1,4 @@
-
-import React, { useEffect, useRef, useState } from "react"
+import React, { useContext, useEffect, useRef, useState } from "react"
 import axios from "axios"
 import {
     ArrowLeft,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import HostCopilot from "./HostCopilot"
+import { authDataContext } from "../Context/AuthContext"
 
 const hostingTips = [
     {
@@ -129,6 +129,9 @@ const HostDashboard = () => {
     const navigate = useNavigate()
     const fileInputRef = useRef(null)
 
+    // Get the deployed backend URL from AuthContext
+    const { serverUrl } = useContext(authDataContext)
+
     const [activeSection, setActiveSection] = useState("overview")
 
     // Properties
@@ -156,19 +159,21 @@ const HostDashboard = () => {
     const [profileImageFile, setProfileImageFile] = useState(null)
     const [imagePreview, setImagePreview] = useState("")
 
+    // Fetch host properties
     const fetchMyProperties = async () => {
         try {
             setPropertiesLoading(true)
             setPropertiesError("")
 
             const response = await axios.get(
-                "/api/property/myProperties",
+                `${serverUrl}/api/property/myProperties`,
                 { withCredentials: true }
             )
 
             setProperties(response.data.properties || [])
         } catch (error) {
             console.error("Failed to fetch properties:", error)
+
             setPropertiesError(
                 error.response?.data?.message ||
                 "Couldn't load your properties. Please try again."
@@ -178,19 +183,21 @@ const HostDashboard = () => {
         }
     }
 
+    // Fetch host bookings
     const fetchHostBookings = async () => {
         try {
             setBookingsLoading(true)
             setBookingsError("")
 
             const response = await axios.get(
-                "/api/booking/host-bookings",
+                `${serverUrl}/api/booking/host-bookings`,
                 { withCredentials: true }
             )
 
             setBookings(response.data.bookings || [])
         } catch (error) {
             console.error("Failed to fetch host bookings:", error)
+
             setBookingsError(
                 error.response?.data?.message ||
                 "Couldn't load your bookings. Please try again."
@@ -200,6 +207,7 @@ const HostDashboard = () => {
         }
     }
 
+    // Fetch host profile
     const fetchHostProfile = async () => {
         try {
             setProfileLoading(true)
@@ -207,11 +215,12 @@ const HostDashboard = () => {
             setProfileMessage("")
 
             const response = await axios.get(
-                "/api/host/profile",
+                `${serverUrl}/api/host/profile`,
                 { withCredentials: true }
             )
 
             setHostProfile(response.data.hostProfile)
+
             setImagePreview(
                 response.data.hostProfile.profileImage || ""
             )
@@ -278,6 +287,7 @@ const HostDashboard = () => {
         setImagePreview(previewUrl)
     }
 
+    // Update host profile
     const handleSaveProfile = async (event) => {
         event.preventDefault()
 
@@ -293,10 +303,12 @@ const HostDashboard = () => {
             formData.append("fullName", hostProfile.fullName.trim())
             formData.append("bio", hostProfile.bio.trim())
             formData.append("vision", hostProfile.vision.trim())
+
             formData.append(
                 "experience",
                 hostProfile.experience || "I'm new to hosting"
             )
+
             formData.append(
                 "propertyTypes",
                 JSON.stringify(hostProfile.propertyTypes || [])
@@ -307,17 +319,20 @@ const HostDashboard = () => {
             }
 
             const response = await axios.put(
-                "/api/host/profile",
+                `${serverUrl}/api/host/profile`,
                 formData,
                 { withCredentials: true }
             )
 
             setHostProfile(response.data.hostProfile)
+
             setImagePreview(
                 response.data.hostProfile.profileImage || ""
             )
+
             setProfileImageFile(null)
             setIsEditing(false)
+
             setProfileMessage(
                 response.data.message || "Your profile has been updated!"
             )
@@ -343,13 +358,14 @@ const HostDashboard = () => {
         setProfileMessage("")
     }
 
+    // Update booking status
     const handleBookingStatus = async (bookingId, status) => {
         try {
             setUpdatingBookingId(bookingId)
             setBookingsError("")
 
             await axios.patch(
-                `/api/booking/updateStatus/${bookingId}`,
+                `${serverUrl}/api/booking/updateStatus/${bookingId}`,
                 { status },
                 { withCredentials: true }
             )
@@ -357,6 +373,7 @@ const HostDashboard = () => {
             await fetchHostBookings()
         } catch (error) {
             console.error("Failed to update booking:", error)
+
             setBookingsError(
                 error.response?.data?.message ||
                 "Couldn't update the booking. Please try again."
@@ -377,11 +394,15 @@ const HostDashboard = () => {
         })
     }
 
+    // Load dashboard data
     useEffect(() => {
+        if (!serverUrl) return
+
         fetchMyProperties()
         fetchHostBookings()
-    }, [])
+    }, [serverUrl])
 
+    // Rotate hosting tips
     useEffect(() => {
         let timeoutId
 
@@ -392,6 +413,7 @@ const HostDashboard = () => {
                 setActiveTip((current) =>
                     (current + 1) % hostingTips.length
                 )
+
                 setIsTipVisible(true)
             }, 300)
         }, 5000)
@@ -410,6 +432,7 @@ const HostDashboard = () => {
                 (current + direction + hostingTips.length) %
                 hostingTips.length
             )
+
             setIsTipVisible(true)
         }, 300)
     }
@@ -481,9 +504,11 @@ const HostDashboard = () => {
 
     return (
         <div className="min-h-screen bg-[#FAF7F2] text-[#2C3E50]">
+
             {/* Header */}
             <header className="sticky top-0 z-30 border-b border-[#ECE7E0] bg-[#FAF7F2]/95 backdrop-blur-xl">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+
                     <button
                         type="button"
                         onClick={() => navigate("/")}
@@ -493,6 +518,7 @@ const HostDashboard = () => {
                     </button>
 
                     <div className="flex items-center gap-3">
+
                         <button
                             type="button"
                             onClick={() => navigate("/")}
@@ -501,7 +527,6 @@ const HostDashboard = () => {
                             Explore stays
                         </button>
 
-                        {/* AI Host Copilot button */}
                         <button
                             type="button"
                             onClick={() => setActiveSection("copilot")}
@@ -527,6 +552,7 @@ const HostDashboard = () => {
                             <UserRound size={16} />
                             Host profile
                         </button>
+
                     </div>
                 </div>
             </header>
@@ -539,10 +565,13 @@ const HostDashboard = () => {
                         properties={properties}
                         onBack={() => setActiveSection("overview")}
                     />
+
                 ) : activeSection === "profile" ? (
+
                     <>
                         {/* Profile heading */}
                         <section className="mb-7">
+
                             <button
                                 type="button"
                                 onClick={() => {
@@ -568,17 +597,23 @@ const HostDashboard = () => {
                                 Your space, your story. Keep your hosting
                                 details just the way you like them.
                             </p>
+
                         </section>
 
                         {profileLoading ? (
+
                             <div className="rounded-3xl border border-[#ECE7E0] bg-white px-6 py-16 text-center shadow-sm">
                                 <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-[#FFE0E5] border-t-[#FF385C]" />
+
                                 <p className="mt-4 text-sm text-[#718096]">
                                     Loading your host profile...
                                 </p>
                             </div>
+
                         ) : profileError ? (
+
                             <div className="rounded-3xl border border-[#F3D5D9] bg-white p-8 text-center shadow-sm">
+
                                 <p className="text-sm text-[#D93654]">
                                     {profileError}
                                 </p>
@@ -590,17 +625,25 @@ const HostDashboard = () => {
                                 >
                                     Try again
                                 </button>
+
                             </div>
+
                         ) : hostProfile ? (
+
                             <form
                                 onSubmit={handleSaveProfile}
                                 className="overflow-hidden rounded-3xl border border-[#ECE7E0] bg-white shadow-sm"
                             >
+
                                 {/* Profile card header */}
                                 <div className="border-b border-[#F0ECE7] bg-[#EAF3FC]/60 p-6 sm:p-8">
+
                                     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+
                                         <div className="flex items-center gap-4">
+
                                             <div className="relative h-24 w-24 shrink-0">
+
                                                 {imagePreview ? (
                                                     <img
                                                         src={imagePreview}
@@ -633,24 +676,29 @@ const HostDashboard = () => {
                                                     onChange={handleProfileImageChange}
                                                     className="hidden"
                                                 />
+
                                             </div>
 
                                             <div>
                                                 <h2 className="text-xl font-bold sm:text-2xl">
                                                     {hostProfile.fullName}
                                                 </h2>
+
                                                 <p className="mt-1 text-sm text-[#718096]">
                                                     Stayora host
                                                 </p>
+
                                                 {isEditing && (
                                                     <p className="mt-2 text-xs text-[#718096]">
                                                         Choose a picture under 5 MB.
                                                     </p>
                                                 )}
                                             </div>
+
                                         </div>
 
                                         {!isEditing ? (
+
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -662,8 +710,11 @@ const HostDashboard = () => {
                                                 <Pencil size={16} />
                                                 Edit profile
                                             </button>
+
                                         ) : (
+
                                             <div className="flex flex-wrap gap-2">
+
                                                 <button
                                                     type="button"
                                                     onClick={cancelProfileEdit}
@@ -684,12 +735,15 @@ const HostDashboard = () => {
                                                         ? "Saving..."
                                                         : "Save changes"}
                                                 </button>
+
                                             </div>
                                         )}
+
                                     </div>
                                 </div>
 
                                 <div className="space-y-8 p-6 sm:p-8">
+
                                     {profileMessage && (
                                         <div
                                             className={`rounded-xl border p-4 text-sm ${
@@ -705,19 +759,23 @@ const HostDashboard = () => {
 
                                     {/* About you */}
                                     <section>
+
                                         <h3 className="text-lg font-semibold">
                                             About you
                                         </h3>
+
                                         <p className="mt-1 text-sm text-[#718096]">
                                             A little introduction to the person
                                             behind the stay.
                                         </p>
 
                                         <div className="mt-5 grid gap-5">
+
                                             <div>
                                                 <label className={labelClass}>
                                                     Full name
                                                 </label>
+
                                                 <input
                                                     type="text"
                                                     maxLength={100}
@@ -732,6 +790,7 @@ const HostDashboard = () => {
                                                     }
                                                     className={inputClass}
                                                 />
+
                                                 {isEditing && (
                                                     <p className="mt-1 text-right text-xs text-[#8A96A5]">
                                                         {(hostProfile.fullName || "").length}/100
@@ -743,6 +802,7 @@ const HostDashboard = () => {
                                                 <label className={labelClass}>
                                                     Bio
                                                 </label>
+
                                                 <textarea
                                                     rows={4}
                                                     maxLength={300}
@@ -758,6 +818,7 @@ const HostDashboard = () => {
                                                     placeholder="Tell guests a little about yourself..."
                                                     className={`${inputClass} resize-y`}
                                                 />
+
                                                 {isEditing && (
                                                     <p className="mt-1 text-right text-xs text-[#8A96A5]">
                                                         {(hostProfile.bio || "").length}/300
@@ -769,6 +830,7 @@ const HostDashboard = () => {
                                                 <label className={labelClass}>
                                                     Your hosting vision
                                                 </label>
+
                                                 <textarea
                                                     rows={4}
                                                     maxLength={500}
@@ -784,12 +846,14 @@ const HostDashboard = () => {
                                                     placeholder="What kind of experience would you love to offer?"
                                                     className={`${inputClass} resize-y`}
                                                 />
+
                                                 {isEditing && (
                                                     <p className="mt-1 text-right text-xs text-[#8A96A5]">
                                                         {(hostProfile.vision || "").length}/500
                                                     </p>
                                                 )}
                                             </div>
+
                                         </div>
                                     </section>
 
@@ -797,20 +861,24 @@ const HostDashboard = () => {
 
                                     {/* Hosting details */}
                                     <section>
+
                                         <h3 className="text-lg font-semibold">
                                             Hosting details
                                         </h3>
+
                                         <p className="mt-1 text-sm text-[#718096]">
                                             The kind of hosting experience
                                             you're bringing to Stayora.
                                         </p>
 
                                         <div className="mt-5">
+
                                             <label className={labelClass}>
                                                 Hosting experience
                                             </label>
 
                                             {isEditing ? (
+
                                                 <select
                                                     required
                                                     disabled={isSaving}
@@ -835,18 +903,24 @@ const HostDashboard = () => {
                                                         </option>
                                                     ))}
                                                 </select>
+
                                             ) : (
+
                                                 <div className="mt-2 rounded-xl bg-[#FAF7F2] px-4 py-3 text-sm">
                                                     {hostProfile.experience ||
                                                         experienceOptions[0]}
                                                 </div>
+
                                             )}
+
                                         </div>
 
                                         <div className="mt-6">
+
                                             <label className={labelClass}>
                                                 Preferred property types
                                             </label>
+
                                             <p className="mt-1 text-xs text-[#8A96A5]">
                                                 {isEditing
                                                     ? "Select all that apply."
@@ -854,6 +928,7 @@ const HostDashboard = () => {
                                             </p>
 
                                             <div className="mt-3 flex flex-wrap gap-2">
+
                                                 {propertyOptions.map((type) => {
                                                     const selected =
                                                         (hostProfile.propertyTypes || [])
@@ -887,6 +962,7 @@ const HostDashboard = () => {
                                                                     className="accent-[#FF385C]"
                                                                 />
                                                             )}
+
                                                             {type}
                                                         </label>
                                                     )
@@ -899,26 +975,31 @@ const HostDashboard = () => {
                                                             No property types selected.
                                                         </p>
                                                     )}
+
                                             </div>
                                         </div>
                                     </section>
 
                                     {!isEditing && (
                                         <div className="rounded-2xl border border-[#DCE8F3] bg-[#EAF3FC]/60 p-5">
+
                                             <p className="font-semibold">
                                                 A little note for you
                                             </p>
+
                                             <p className="mt-2 text-sm leading-6 text-[#64748B]">
                                                 The best stays are often the
                                                 ones filled with warmth,
                                                 thoughtfulness, and a little
                                                 personal touch. Happy hosting!
                                             </p>
+
                                         </div>
                                     )}
 
                                     {isEditing && (
                                         <div className="flex flex-wrap justify-end gap-3 border-t border-[#F0ECE7] pt-6">
+
                                             <button
                                                 type="button"
                                                 onClick={cancelProfileEdit}
@@ -927,6 +1008,7 @@ const HostDashboard = () => {
                                             >
                                                 Cancel
                                             </button>
+
                                             <button
                                                 type="submit"
                                                 disabled={isSaving}
@@ -937,22 +1019,30 @@ const HostDashboard = () => {
                                                     ? "Saving changes..."
                                                     : "Save changes"}
                                             </button>
+
                                         </div>
                                     )}
+
                                 </div>
                             </form>
+
                         ) : (
+
                             <div className="rounded-3xl border border-[#ECE7E0] bg-white p-8 text-center">
+
                                 <UserRound
                                     size={36}
                                     className="mx-auto text-[#6D9BC3]"
                                 />
+
                                 <h2 className="mt-4 text-xl font-semibold">
                                     No host profile found
                                 </h2>
+
                                 <p className="mt-2 text-sm text-[#718096]">
                                     Register as a host to create your profile.
                                 </p>
+
                                 <button
                                     type="button"
                                     onClick={() => navigate("/host-registration")}
@@ -960,22 +1050,30 @@ const HostDashboard = () => {
                                 >
                                     Register as a host
                                 </button>
+
                             </div>
                         )}
+
                     </>
+
                 ) : (
+
                     <>
+
                         {/* Dashboard heading */}
                         <section className="mb-8">
+
                             <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#D93654]">
                                 YOUR HOSTING JOURNEY
                             </p>
 
                             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+
                                 <div>
                                     <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                                         Your hosting space
                                     </h1>
+
                                     <p className="mt-3 max-w-xl text-sm leading-6 text-[#718096] sm:text-base">
                                         A little home for everything you're sharing
                                         with the world. Let's make every stay special.
@@ -990,43 +1088,55 @@ const HostDashboard = () => {
                                     <Plus size={17} />
                                     Add a property
                                 </button>
+
                             </div>
                         </section>
 
                         {/* Welcome banner */}
                         <section className="mb-10 overflow-hidden rounded-3xl border border-[#DCE8F3] bg-[#EAF3FC]/80 p-6 sm:p-8">
+
                             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+
                                 <div className="max-w-2xl">
+
                                     <p className="text-sm font-semibold text-[#648DB6]">
                                         A little space to grow
                                     </p>
+
                                     <h2 className="mt-2 text-2xl font-semibold leading-snug sm:text-3xl">
                                         Good things begin with a place to stay.
                                     </h2>
+
                                     <p className="mt-3 text-sm leading-6 text-[#64748B]">
                                         Every listing is an opportunity to welcome
                                         someone new, share a little happiness, and
                                         create a memorable stay.
                                     </p>
+
                                 </div>
+
                                 <div className="flex h-16 w-16 shrink-0 items-center justify-center self-start rounded-2xl bg-white/80 text-[#FF385C] sm:self-center">
                                     <House size={32} strokeWidth={1.6} />
                                 </div>
+
                             </div>
                         </section>
 
                         {/* Statistics */}
                         <section className="mb-10">
+
                             <div className="mb-5">
                                 <h2 className="text-xl font-semibold">
                                     Your overview
                                 </h2>
+
                                 <p className="mt-1 text-sm text-[#718096]">
                                     A little snapshot of your hosting journey.
                                 </p>
                             </div>
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
                                 {stats.map((stat) => {
                                     const Icon = stat.icon
 
@@ -1035,39 +1145,51 @@ const HostDashboard = () => {
                                             key={stat.title}
                                             className="rounded-2xl border border-[#ECE7E0] bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                                         >
+
                                             <div className="flex items-start justify-between gap-3">
+
                                                 <div>
                                                     <p className="text-sm text-[#718096]">
                                                         {stat.title}
                                                     </p>
+
                                                     <p className="mt-3 text-3xl font-bold">
                                                         {stat.value}
                                                     </p>
                                                 </div>
+
                                                 <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.iconBackground} ${stat.iconColor}`}>
                                                     <Icon size={21} />
                                                 </div>
+
                                             </div>
+
                                             <p className="mt-3 text-xs text-[#8A96A5]">
                                                 {stat.description}
                                             </p>
+
                                         </article>
                                     )
                                 })}
+
                             </div>
                         </section>
 
                         {/* Properties */}
                         <section className="mb-10">
+
                             <div className="mb-5 flex items-end justify-between gap-4">
+
                                 <div>
                                     <h2 className="text-xl font-semibold">
                                         Your properties
                                     </h2>
+
                                     <p className="mt-1 text-sm text-[#718096]">
                                         The little places you're sharing with the world.
                                     </p>
                                 </div>
+
                                 <button
                                     type="button"
                                     onClick={() => navigate("/become-a-host")}
@@ -1076,6 +1198,7 @@ const HostDashboard = () => {
                                     Add new
                                     <ArrowRight size={16} />
                                 </button>
+
                             </div>
 
                             {propertiesLoading && (
@@ -1088,9 +1211,11 @@ const HostDashboard = () => {
 
                             {!propertiesLoading && propertiesError && (
                                 <div className="rounded-2xl border border-[#F3D5D9] bg-white px-6 py-8 text-center">
+
                                     <p className="text-sm text-[#D93654]">
                                         {propertiesError}
                                     </p>
+
                                     <button
                                         type="button"
                                         onClick={fetchMyProperties}
@@ -1098,24 +1223,30 @@ const HostDashboard = () => {
                                     >
                                         Try again
                                     </button>
+
                                 </div>
                             )}
 
                             {!propertiesLoading &&
                                 !propertiesError &&
                                 properties.length === 0 && (
+
                                     <div className="rounded-2xl border border-dashed border-[#DCD5CC] bg-white px-6 py-12 text-center">
+
                                         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF0F2] text-[#FF385C]">
                                             <House size={25} />
                                         </div>
+
                                         <h3 className="mt-4 text-lg font-semibold">
                                             Your first little stay starts here
                                         </h3>
+
                                         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#718096]">
                                             Have a lovely place to share? Add your
                                             first property and give travellers
                                             somewhere special to stay.
                                         </p>
+
                                         <button
                                             type="button"
                                             onClick={() => navigate("/become-a-host")}
@@ -1124,32 +1255,42 @@ const HostDashboard = () => {
                                             List your property
                                             <ArrowRight size={16} />
                                         </button>
+
                                     </div>
                                 )}
 
                             {!propertiesLoading &&
                                 !propertiesError &&
                                 properties.length > 0 && (
+
                                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+
                                         {properties.map((property) => (
+
                                             <article
                                                 key={property._id}
                                                 className="overflow-hidden rounded-2xl border border-[#ECE7E0] bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
                                             >
+
                                                 <div className="relative h-52 overflow-hidden sm:h-60">
+
                                                     {property.images?.[0] ? (
+
                                                         <img
                                                             src={property.images[0]}
                                                             alt={property.title}
                                                             className="h-full w-full object-cover transition duration-500 hover:scale-105"
                                                         />
+
                                                     ) : (
+
                                                         <div className="flex h-full w-full items-center justify-center bg-[#EAF3FC] text-[#718096]">
                                                             <div className="text-center">
                                                                 <House size={32} className="mx-auto mb-2" />
                                                                 <p className="text-sm">No photos added</p>
                                                             </div>
                                                         </div>
+
                                                     )}
 
                                                     <span className="absolute left-4 top-4 rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#527A52]">
@@ -1164,35 +1305,46 @@ const HostDashboard = () => {
                                                     >
                                                         <Settings2 size={17} />
                                                     </button>
+
                                                 </div>
 
                                                 <div className="p-5">
+
                                                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+
                                                         <div>
+
                                                             <h3 className="text-lg font-semibold">
                                                                 {property.title}
                                                             </h3>
+
                                                             <p className="mt-2 flex items-center gap-1.5 text-sm text-[#718096]">
                                                                 <MapPin size={15} className="shrink-0" />
                                                                 {property.location}
                                                             </p>
+
                                                             <p className="mt-2 text-xs text-[#8A96A5]">
                                                                 {property.propertyType}
                                                                 {" · "}
                                                                 Up to {property.maxGuests} guests
                                                             </p>
+
                                                         </div>
+
                                                         <div className="sm:text-right">
                                                             <p className="text-lg font-semibold">
                                                                 ₹{Number(property.pricePerNight).toLocaleString("en-IN")}
                                                             </p>
+
                                                             <p className="text-xs text-[#8A96A5]">
                                                                 per night
                                                             </p>
                                                         </div>
+
                                                     </div>
 
                                                     <div className="mt-5 border-t border-[#F0ECE7] pt-4">
+
                                                         <button
                                                             type="button"
                                                             onClick={() => navigate(`/property-details/${property._id}`)}
@@ -1201,33 +1353,46 @@ const HostDashboard = () => {
                                                             View property
                                                             <ArrowUpRight size={16} />
                                                         </button>
+
                                                     </div>
                                                 </div>
+
                                             </article>
+
                                         ))}
+
                                     </div>
                                 )}
+
                         </section>
 
                         {/* Booking management */}
                         <section className="mb-10">
+
                             <div className="mb-5">
                                 <h2 className="text-xl font-semibold">
                                     Booking management
                                 </h2>
+
                                 <p className="mt-1 text-sm text-[#718096]">
                                     Keep track of the people staying at your place.
                                 </p>
                             </div>
 
                             <div className="overflow-hidden rounded-2xl border border-[#ECE7E0] bg-white shadow-sm">
+
                                 <div className="flex flex-col justify-between gap-3 border-b border-[#F0ECE7] p-5 sm:flex-row sm:items-center">
+
                                     <div>
-                                        <h3 className="font-semibold">Recent bookings</h3>
+                                        <h3 className="font-semibold">
+                                            Recent bookings
+                                        </h3>
+
                                         <p className="mt-1 text-xs text-[#8A96A5]">
                                             Booking requests for your properties
                                         </p>
                                     </div>
+
                                     <button
                                         type="button"
                                         onClick={fetchHostBookings}
@@ -1237,6 +1402,7 @@ const HostDashboard = () => {
                                         Refresh bookings
                                         <ArrowRight size={16} />
                                     </button>
+
                                 </div>
 
                                 {bookingsError && (
@@ -1248,27 +1414,38 @@ const HostDashboard = () => {
                                 )}
 
                                 {bookingsLoading ? (
+
                                     <div className="px-6 py-12 text-center">
                                         <p className="text-sm text-[#718096]">
                                             Loading your bookings...
                                         </p>
                                     </div>
+
                                 ) : bookings.length === 0 ? (
+
                                     <div className="px-6 py-12 text-center">
+
                                         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF3FC] text-[#648DB6]">
                                             <CalendarDays size={25} />
                                         </div>
+
                                         <h3 className="mt-4 text-lg font-semibold">
                                             No bookings just yet
                                         </h3>
+
                                         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#718096]">
                                             When someone requests a stay at one of your
                                             properties, their booking details will appear here.
                                         </p>
+
                                     </div>
+
                                 ) : (
+
                                     <div className="overflow-x-auto">
+
                                         <table className="w-full min-w-[1000px] text-left">
+
                                             <thead className="bg-[#FAF7F2]">
                                                 <tr className="text-xs font-semibold uppercase tracking-wider text-[#718096]">
                                                     <th className="px-5 py-4">Guest</th>
@@ -1280,55 +1457,71 @@ const HostDashboard = () => {
                                                     <th className="px-5 py-4">Actions</th>
                                                 </tr>
                                             </thead>
+
                                             <tbody>
+
                                                 {bookings.map((booking) => (
+
                                                     <tr
                                                         key={booking._id}
                                                         className="border-t border-[#F0ECE7] transition hover:bg-[#FAF7F2]/60"
                                                     >
+
                                                         <td className="px-5 py-4">
                                                             <p className="text-sm font-semibold">
                                                                 {booking.user?.name || booking.user?.email || "Guest"}
                                                             </p>
+
                                                             {booking.user?.name && booking.user?.email && (
                                                                 <p className="mt-1 text-xs text-[#8A96A5]">
                                                                     {booking.user.email}
                                                                 </p>
                                                             )}
                                                         </td>
+
                                                         <td className="px-5 py-4">
                                                             <p className="text-sm font-medium">
                                                                 {booking.propertyId?.title || "Property unavailable"}
                                                             </p>
+
                                                             <p className="mt-1 text-xs text-[#8A96A5]">
                                                                 {booking.propertyId?.location || ""}
                                                             </p>
                                                         </td>
+
                                                         <td className="px-5 py-4">
                                                             <p className="whitespace-nowrap text-sm text-[#718096]">
                                                                 {formatBookingDate(booking.checkIn)}
                                                             </p>
+
                                                             <p className="mt-1 whitespace-nowrap text-xs text-[#8A96A5]">
                                                                 to {formatBookingDate(booking.checkOut)}
                                                             </p>
                                                         </td>
+
                                                         <td className="px-5 py-4">
                                                             <span className="inline-flex items-center gap-1.5 text-sm text-[#718096]">
                                                                 <Users size={15} />
                                                                 {booking.guests}
                                                             </span>
                                                         </td>
+
                                                         <td className="whitespace-nowrap px-5 py-4 text-sm font-semibold">
                                                             ₹{Number(booking.totalPrice || 0).toLocaleString("en-IN")}
                                                         </td>
+
                                                         <td className="px-5 py-4">
                                                             <span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[booking.status] || "bg-gray-100 text-gray-600"}`}>
                                                                 {booking.status}
                                                             </span>
                                                         </td>
+
                                                         <td className="px-5 py-4">
+
                                                             {booking.status === "Pending" ? (
+
                                                                 <div className="flex items-center gap-2">
+
                                                                     <button
                                                                         type="button"
                                                                         disabled={updatingBookingId === booking._id}
@@ -1336,8 +1529,12 @@ const HostDashboard = () => {
                                                                         className="inline-flex items-center gap-1 rounded-full bg-[#EDF7ED] px-3 py-2 text-xs font-semibold text-[#527A52] transition hover:bg-[#DCEEDC] disabled:opacity-50"
                                                                     >
                                                                         <CheckCircle2 size={14} />
-                                                                        {updatingBookingId === booking._id ? "Updating..." : "Confirm"}
+
+                                                                        {updatingBookingId === booking._id
+                                                                            ? "Updating..."
+                                                                            : "Confirm"}
                                                                     </button>
+
                                                                     <button
                                                                         type="button"
                                                                         disabled={updatingBookingId === booking._id}
@@ -1347,45 +1544,66 @@ const HostDashboard = () => {
                                                                         <XCircle size={14} />
                                                                         Cancel
                                                                     </button>
+
                                                                 </div>
+
                                                             ) : (
+
                                                                 <span className="text-xs text-[#8A96A5]">
                                                                     No actions available
                                                                 </span>
+
                                                             )}
+
                                                         </td>
+
                                                     </tr>
+
                                                 ))}
+
                                             </tbody>
                                         </table>
+
                                     </div>
+
                                 )}
+
                             </div>
                         </section>
 
                         {/* Hosting tips */}
                         <section className="mb-10">
+
                             <div className="mb-5">
                                 <h2 className="text-xl font-semibold">
                                     A little hosting tip
                                 </h2>
+
                                 <p className="mt-1 text-sm text-[#718096]">
                                     Little reminders for a lovely hosting journey.
                                 </p>
                             </div>
 
                             <div className={`relative overflow-hidden rounded-3xl border border-white/80 p-6 shadow-sm transition-colors duration-300 sm:p-8 ${hostingTips[activeTip].background}`}>
+
                                 <div className="flex min-h-[190px] flex-col justify-between gap-6 sm:min-h-[165px] sm:flex-row sm:items-center">
+
                                     <div className={`max-w-2xl transition-opacity duration-300 ${isTipVisible ? "opacity-100" : "opacity-0"}`}>
+
                                         <div className={`mb-4 h-1.5 w-12 rounded-full ${hostingTips[activeTip].accent}`} />
+
                                         <h3 className="text-2xl font-semibold leading-snug sm:text-3xl">
                                             {hostingTips[activeTip].title}
                                         </h3>
+
                                         <p className="mt-3 max-w-xl text-sm leading-7 text-[#64748B] sm:text-base">
                                             {hostingTips[activeTip].message}
                                         </p>
+
                                     </div>
+
                                     <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
+
                                         <button
                                             type="button"
                                             onClick={() => changeTip(-1)}
@@ -1394,6 +1612,7 @@ const HostDashboard = () => {
                                         >
                                             <ArrowRight size={17} className="rotate-180" />
                                         </button>
+
                                         <button
                                             type="button"
                                             onClick={() => changeTip(1)}
@@ -1402,10 +1621,15 @@ const HostDashboard = () => {
                                         >
                                             <ArrowRight size={17} />
                                         </button>
+
                                     </div>
+
                                 </div>
+
                                 <div className="mt-5 flex items-center gap-2">
+
                                     {hostingTips.map((tip, index) => (
+
                                         <button
                                             key={tip.title}
                                             type="button"
@@ -1418,17 +1642,22 @@ const HostDashboard = () => {
                                                     : "w-2 bg-[#C9CDD4]"
                                             }`}
                                         />
+
                                     ))}
+
                                 </div>
                             </div>
                         </section>
 
                         {/* Dashboard footer */}
                         <footer className="border-t border-[#E8E1D8] py-6">
+
                             <div className="flex flex-col justify-between gap-3 text-sm text-[#8A96A5] sm:flex-row sm:items-center">
+
                                 <p>
                                     Made with care, for hosts who make stays special.
                                 </p>
+
                                 <button
                                     type="button"
                                     onClick={() => navigate("/")}
@@ -1437,13 +1666,18 @@ const HostDashboard = () => {
                                     Back to Stayora
                                     <ArrowRight size={15} />
                                 </button>
+
                             </div>
                         </footer>
+
                     </>
+
                 )}
+
             </main>
         </div>
     )
 }
 
 export default HostDashboard
+
