@@ -1,7 +1,9 @@
-import React, { useRef, useState } from 'react'
+
+import React, { useContext, useRef, useState } from 'react'
 import axios from 'axios'
 import { Camera, UserRound, X } from 'lucide-react'
-import {useNavigate} from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { authDataContext } from '../Context/AuthContext'
 
 const HostRegistration = () => {
     const [profileImage, setProfileImage] = useState(null)
@@ -12,8 +14,12 @@ const HostRegistration = () => {
     const [experience, setExperience] = useState("")
     const [propertyTypes, setPropertyTypes] = useState([])
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const navigate=useNavigate()
+
+    const navigate = useNavigate()
     const fileInputRef = useRef(null)
+
+    // Get the deployed backend URL from AuthContext
+    const { serverUrl } = useContext(authDataContext)
 
     const propertyOptions = [
         "Apartment",
@@ -98,10 +104,12 @@ const HostRegistration = () => {
             formData.append("fullName", fullName.trim())
             formData.append("bio", bio.trim())
             formData.append("vision", vision.trim())
+
             formData.append(
                 "experience",
                 experience || "I'm new to hosting"
             )
+
             formData.append(
                 "propertyTypes",
                 JSON.stringify(propertyTypes)
@@ -111,8 +119,9 @@ const HostRegistration = () => {
                 formData.append("profileImage", profileImage.file)
             }
 
+            // Send request to the Render backend
             const response = await axios.post(
-                "/api/host/register",
+                `${serverUrl}/api/host/register`,
                 formData,
                 {
                     withCredentials: true,
@@ -123,7 +132,9 @@ const HostRegistration = () => {
                 response.data?.message ||
                 "Host registration completed successfully!"
             )
+
             navigate('/host-dashboard')
+
         } catch (error) {
             console.error(
                 "Host registration error:",
@@ -143,6 +154,7 @@ const HostRegistration = () => {
                     "Unable to complete host registration. Please try again."
                 )
             }
+
         } finally {
             setIsSubmitting(false)
         }
@@ -198,6 +210,7 @@ const HostRegistration = () => {
 
                             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                                 <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-gray-200 bg-[#FAF7F2]">
+
                                     {profileImage ? (
                                         <img
                                             src={profileImage.preview}
