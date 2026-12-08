@@ -10,6 +10,7 @@ import bookingRouter from "./routes/booking.routes.js";
 import hostProfileRouter from "./routes/hostProfile.route.js"
 import tripRouter from "./routes/trip.routes.js"
 import assistantRouter from "./routes/assistant.routes.js"
+import hostCopilotRouter from "./routes/hostCopilot.routes.js";
 dotenv.config()
 
 const app=express()
@@ -32,6 +33,7 @@ app.use("/api/booking", bookingRouter);
 app.use("/api/host", hostProfileRouter)
 app.use("/api/trip", tripRouter)
 app.use("/api/assistant", assistantRouter)
+app.use("/api/host-copilot", hostCopilotRouter);
 
 app.listen(port,()=>{
     console.log(`Server is running on port ${port}`)

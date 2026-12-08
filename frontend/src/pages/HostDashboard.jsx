@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from "react"
 import axios from "axios"
 import {
@@ -18,8 +19,10 @@ import {
     UserRound,
     X,
     XCircle,
+    Bot,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import HostCopilot from "./HostCopilot"
 
 const hostingTips = [
     {
@@ -498,6 +501,20 @@ const HostDashboard = () => {
                             Explore stays
                         </button>
 
+                        {/* AI Host Copilot button */}
+                        <button
+                            type="button"
+                            onClick={() => setActiveSection("copilot")}
+                            className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                                activeSection === "copilot"
+                                    ? "border border-[#648DB6] bg-white text-[#648DB6]"
+                                    : "bg-[#648DB6] text-white hover:bg-[#52799F]"
+                            }`}
+                        >
+                            <Bot size={16} />
+                            AI Copilot
+                        </button>
+
                         <button
                             type="button"
                             onClick={openHostProfile}
@@ -515,7 +532,14 @@ const HostDashboard = () => {
             </header>
 
             <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
-                {activeSection === "profile" ? (
+
+                {/* AI HOST COPILOT */}
+                {activeSection === "copilot" ? (
+                    <HostCopilot
+                        properties={properties}
+                        onBack={() => setActiveSection("overview")}
+                    />
+                ) : activeSection === "profile" ? (
                     <>
                         {/* Profile heading */}
                         <section className="mb-7">
