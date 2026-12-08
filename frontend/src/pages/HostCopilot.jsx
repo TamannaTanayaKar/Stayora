@@ -1,6 +1,8 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
+
+import { authDataContext } from "../Context/AuthContext";
 
 import {
     ArrowLeft,
@@ -32,8 +34,6 @@ import {
 } from "recharts";
 
 
-const API = "/api/host-copilot";
-
 const chartColors = [
     "#648DB6",
     "#79A879",
@@ -51,6 +51,12 @@ const formatCurrency = (amount) => {
 
 
 const HostCopilot = ({ properties = [], onBack }) => {
+
+    // Get deployed backend URL from AuthContext
+    const { serverUrl } = useContext(authDataContext);
+
+    // API base URL
+    const API = `${serverUrl.replace(/\/$/, "")}/api/host-copilot`;
 
     // Selected property
     const [selectedProperty, setSelectedProperty] = useState("");
@@ -1173,3 +1179,4 @@ const HostCopilot = ({ properties = [], onBack }) => {
 
 
 export default HostCopilot;
+
