@@ -5,6 +5,7 @@ import BecomeHost from '../Component/BecomeHost'
 import StaysYouMightLove from '../Component/StaysYouMightLove'
 import AlreadyHost from '../Component/AlreadyHost'
 import ExploreByStayType from '../Component/ExploreByStayType'
+import AssistantChat from '../Component/AssistantChat'
 
 function HomePage() {
   return (
@@ -15,6 +16,7 @@ function HomePage() {
       <StaysYouMightLove/>
       <AlreadyHost/>
       <BecomeHost/>
+      <AssistantChat/>
     </div>
   )
 }
