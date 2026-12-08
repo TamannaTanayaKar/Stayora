@@ -1,7 +1,7 @@
 import React, { createContext } from 'react'
 export const authDataContext=createContext()
 const AuthContext = ({children}) => {
-    let serverUrl="http://localhost:4000"
+    let serverUrl = import.meta.env.VITE_SERVER_URL || "http://localhost:4000"
     const value={serverUrl}
   return (
     <div>
